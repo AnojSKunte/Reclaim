@@ -40,6 +40,10 @@ model ShopSettings {
   offerDiscount     Boolean  @default(true)
   discountPercent   Int      @default(20)
   pauseMaxCycles    Int      @default(1)
+  // True plan swap targets. When set, "swap" moves the subscriber to this cheaper
+  // variant/selling plan instead of just applying a discount. Both are Shopify GIDs.
+  swapVariantId     String?
+  swapSellingPlanId String?
   // Dunning / failed-payment recovery
   retryEnabled      Boolean  @default(true)
   retrySchedule     String   @default("1,3,5,7") // days after failure to retry

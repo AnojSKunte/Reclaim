@@ -4,7 +4,7 @@
 // Uses Resend (https://resend.com) — set RESEND_API_KEY and FROM_EMAIL in .env.
 // Swap for Postmark/SendGrid by changing the fetch call below.
 
-export async function sendPaymentUpdateEmail({ admin, customerId, amount, currency }) {
+export async function sendPaymentUpdateEmail({ shop, admin, customerId, amount, currency }) {
   if (!process.env.RESEND_API_KEY) {
     console.warn("[reclaim] RESEND_API_KEY not set — skipping dunning email");
     return;
@@ -29,13 +29,18 @@ export async function sendPaymentUpdateEmail({ admin, customerId, amount, curren
     currency: currency || "USD",
   }).format(amount || 0);
 
+  // Send the customer to their account page to update the card. This is a real
+  // page on every store. Best practice for the dev-store pass: replace with
+  // Shopify's customerPaymentMethodGetUpdateUrl for a one-tap update link.
+  const updateUrl = shop ? `https://${shop}/account` : (process.env.SHOPIFY_APP_URL || "#");
+
   const html = `
     <div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;color:#10231a">
       <h2 style="margin-bottom:8px">Hi ${customer.firstName || "there"},</h2>
       <p>We tried to renew your subscription (${money}) but your card didn't go through.</p>
       <p>It's usually an expired or replaced card. Update it in a tap and you won't miss a thing.</p>
       <p style="margin:24px 0">
-        <a href="${process.env.SHOPIFY_APP_URL || "#"}/proxy/update-payment"
+        <a href="${updateUrl}"
            style="background:#127A45;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none">
           Update payment method
         </a>

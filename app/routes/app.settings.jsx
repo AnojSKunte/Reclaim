@@ -22,12 +22,16 @@ export const loader = async ({ request }) => {
 export const action = async ({ request }) => {
   const { session } = await authenticate.admin(request);
   const form = await request.formData();
+  // Treat "null"/"undefined"/empty (from String(null)) as no value.
+  const clean = (v) => (v && v !== "null" && v !== "undefined" ? v : "");
   await saveSettings(session.shop, {
     offerPause: form.get("offerPause") === "true",
     offerSwap: form.get("offerSwap") === "true",
     offerDiscount: form.get("offerDiscount") === "true",
     discountPercent: form.get("discountPercent"),
     pauseMaxCycles: form.get("pauseMaxCycles"),
+    swapVariantId: clean(form.get("swapVariantId")),
+    swapSellingPlanId: clean(form.get("swapSellingPlanId")),
     retryEnabled: form.get("retryEnabled") === "true",
     retrySchedule: form.get("retrySchedule"),
     dunningEmail: form.get("dunningEmail") === "true",
@@ -62,6 +66,11 @@ export default function Settings() {
             <InlineGrid columns={{ xs: 1, sm: 2 }} gap="400">
               <TextField label="Discount %" type="number" value={String(s.discountPercent)} onChange={set("discountPercent")} autoComplete="off" />
               <TextField label="Max pause cycles" type="number" value={String(s.pauseMaxCycles)} onChange={set("pauseMaxCycles")} autoComplete="off" />
+            </InlineGrid>
+            <Text as="p" tone="subdued">Optional: to make "swap" move subscribers to a real cheaper plan (not just a discount), paste the target variant and selling plan IDs. Leave blank to fall back to a discount.</Text>
+            <InlineGrid columns={{ xs: 1, sm: 2 }} gap="400">
+              <TextField label="Swap target variant ID" value={s.swapVariantId ?? ""} onChange={set("swapVariantId")} placeholder="gid://shopify/ProductVariant/..." autoComplete="off" />
+              <TextField label="Swap target selling plan ID" value={s.swapSellingPlanId ?? ""} onChange={set("swapSellingPlanId")} placeholder="gid://shopify/SellingPlan/..." autoComplete="off" />
             </InlineGrid>
           </BlockStack>
         </Card>

@@ -87,3 +87,74 @@ export async function applyRetentionDiscount(admin, contractId, percent, title) 
   const commitErrors = commitBody?.data?.subscriptionDraftCommit?.userErrors ?? [];
   return { ok: commitErrors.length === 0, errors: commitErrors };
 }
+
+// A TRUE plan swap: move the contract's line(s) to a cheaper variant / selling plan
+// the merchant configured in Settings, rather than just discounting the current plan.
+// Pattern mirrors pause/discount: open a draft, update each line, commit.
+//
+// NOT YET VERIFIED against a live contract — needs a dev-store test pass. If no target
+// variant is configured, the caller falls back to applyRetentionDiscount so nothing breaks.
+export async function swapPlan(admin, contractId, targetVariantId, targetSellingPlanId) {
+  if (!targetVariantId) {
+    return { ok: false, errors: [{ message: "No swap target configured" }] };
+  }
+
+  // 1. Open a draft and read its line IDs in the same call.
+  const draftRes = await admin.graphql(
+    `#graphql
+      mutation reclaimSwapDraft($id: ID!) {
+        subscriptionContractUpdate(contractId: $id) {
+          draft { id lines(first: 20) { edges { node { id } } } }
+          userErrors { field message }
+        }
+      }`,
+    { variables: { id: contractId } },
+  );
+  const draftBody = await draftRes.json();
+  const draft = draftBody?.data?.subscriptionContractUpdate?.draft;
+  const draftId = draft?.id;
+  const lineIds = (draft?.lines?.edges ?? []).map((e) => e.node.id);
+  if (!draftId || !lineIds.length) {
+    return {
+      ok: false,
+      errors: draftBody?.data?.subscriptionContractUpdate?.userErrors ?? [
+        { message: "Could not open contract draft for swap" },
+      ],
+    };
+  }
+
+  // 2. Point each line at the cheaper variant (and selling plan, if given).
+  const lineInput = { productVariantId: targetVariantId };
+  if (targetSellingPlanId) lineInput.sellingPlanId = targetSellingPlanId;
+
+  for (const lineId of lineIds) {
+    const lineRes = await admin.graphql(
+      `#graphql
+        mutation reclaimSwapLine($draftId: ID!, $lineId: ID!, $input: SubscriptionLineUpdateInput!) {
+          subscriptionDraftLineUpdate(draftId: $draftId, lineId: $lineId, input: $input) {
+            lineUpdated { id }
+            userErrors { field message }
+          }
+        }`,
+      { variables: { draftId, lineId, input: lineInput } },
+    );
+    const lineBody = await lineRes.json();
+    const lineErrors = lineBody?.data?.subscriptionDraftLineUpdate?.userErrors ?? [];
+    if (lineErrors.length) return { ok: false, errors: lineErrors };
+  }
+
+  // 3. Commit the draft so the swap goes live.
+  const commitRes = await admin.graphql(
+    `#graphql
+      mutation reclaimSwapCommit($draftId: ID!) {
+        subscriptionDraftCommit(draftId: $draftId) {
+          contract { id }
+          userErrors { field message }
+        }
+      }`,
+    { variables: { draftId } },
+  );
+  const commitBody = await commitRes.json();
+  const commitErrors = commitBody?.data?.subscriptionDraftCommit?.userErrors ?? [];
+  return { ok: commitErrors.length === 0, errors: commitErrors };
+}

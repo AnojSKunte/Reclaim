@@ -48,7 +48,7 @@ function monthStart() {
 export async function getRecoveryMetrics(shop) {
   const startOfMonth = monthStart();
 
-  const [saved, lostCount, recoveredPayments, shownThisMonth] = await Promise.all([
+  const [saved, lostCount, recoveredPayments, interceptedThisMonth] = await Promise.all([
     prisma.saveEvent.findMany({
       where: { shop, outcome: "saved", createdAt: { gte: startOfMonth } },
     }),
@@ -58,8 +58,9 @@ export async function getRecoveryMetrics(shop) {
     prisma.retryAttempt.findMany({
       where: { shop, status: "recovered", recoveredAt: { gte: startOfMonth } },
     }),
+    // Every cancel we intercepted this month, regardless of how it resolved.
     prisma.saveEvent.count({
-      where: { shop, outcome: "shown", createdAt: { gte: startOfMonth } },
+      where: { shop, createdAt: { gte: startOfMonth } },
     }),
   ]);
 
@@ -78,7 +79,7 @@ export async function getRecoveryMetrics(shop) {
     pendingRecoveries: await prisma.retryAttempt.count({
       where: { shop, status: "recovering" },
     }),
-    offersShown: shownThisMonth,
+    offersShown: interceptedThisMonth,
   };
 }
 

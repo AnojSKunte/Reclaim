@@ -19,7 +19,7 @@ Polaris, App Bridge, Prisma. Runs on Node 20+.
 
 ## What you still wire up (honest list)
 
-- **Swap / discount actions** are recorded as saves but not yet applied to the contract — the pause action is fully implemented; copy that pattern for the other two using `subscriptionContractUpdate` / discount mutations.
+- **Pause, discount, and true plan-swap are all implemented** (`saveActions.server.js`). Swap moves the subscriber to a cheaper variant/selling plan you set in Settings, with a discount fallback when no target is configured. All three mutate live contracts, so test them on a dev store before launch — they have not yet hit a real contract.
 - **The cancel selector** depends on which subscription portal you use (Shopify native customer accounts, or an app like Loop/Recharge). Set the right CSS selector in the theme extension settings.
 - First run needs the usual `npm install` + `shopify app dev` pass to bind credentials and create the app in your Partner account.
 

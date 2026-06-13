@@ -2,7 +2,7 @@ import { json } from "@remix-run/node";
 import { authenticate } from "../shopify.server";
 import { getSettings } from "../models/settings.server";
 import { recordOfferShown, resolveSave } from "../models/recovery.server";
-import { pauseContract, applyRetentionDiscount } from "../models/saveActions.server";
+import { pauseContract, applyRetentionDiscount, swapPlan } from "../models/saveActions.server";
 
 // GET /apps/reclaim/offers?contract=...&value=...
 // The storefront / customer account calls this the moment a subscriber clicks
@@ -64,9 +64,17 @@ export const action = async ({ request }) => {
       result = { ok: false, errors: [{ message: "missing admin or contract" }] };
     } else if (chosen === "pause") {
       result = await pauseContract(admin, contract);
+    } else if (chosen === "swap" && settings.swapVariantId) {
+      // True plan swap: move the subscriber to the merchant's configured cheaper plan.
+      result = await swapPlan(
+        admin,
+        contract,
+        settings.swapVariantId,
+        settings.swapSellingPlanId,
+      );
     } else if (chosen === "discount" || chosen === "swap") {
-      // Both keep the subscriber by lowering the price. Swap to a literal cheaper
-      // plan can be wired with subscriptionDraftLineUpdate (see saveActions.server.js).
+      // Discount, or swap with no target configured: keep the subscriber by lowering
+      // the price on their current plan (safe fallback).
       result = await applyRetentionDiscount(
         admin,
         contract,

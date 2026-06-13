@@ -13,6 +13,8 @@ export async function saveSettings(shop, values) {
     offerDiscount: values.offerDiscount ?? true,
     discountPercent: Number(values.discountPercent ?? 20),
     pauseMaxCycles: Number(values.pauseMaxCycles ?? 1),
+    swapVariantId: values.swapVariantId?.trim() || null,
+    swapSellingPlanId: values.swapSellingPlanId?.trim() || null,
     retryEnabled: values.retryEnabled ?? true,
     retrySchedule: values.retrySchedule ?? "1,3,5,7",
     dunningEmail: values.dunningEmail ?? true,
