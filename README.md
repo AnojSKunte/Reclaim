@@ -11,8 +11,10 @@ Polaris, App Bridge, Prisma. Runs on Node 20+.
 
 ## What's built (this repo)
 
-- Embedded admin app: **Dashboard** (recovered revenue, subscribers saved, payments recovered), **Recoveries** log, **Settings**.
-- **Cancel intercept**: a theme app extension + app-proxy endpoint that shows a save offer when a subscriber clicks cancel, and applies a pause if they accept.
+- Embedded admin app: **Dashboard** (animated recovered-revenue / saved / recovered stats), **Insights** (cancel reasons + which saves actually win), **Recoveries** log, **Settings**.
+- **Cancel intercept**: a theme app extension + app-proxy endpoint with an animated, mobile-first, reason-aware save flow. It asks why the subscriber is leaving, then shows the best saves for that reason: **pause, skip an order, get it less often, discount, or switch plan**.
+- **Reason-aware offer engine** (`models/offers.js`): matches offers to cancel reasons to maximise save rate.
+- **Win-back**: emails a return offer when a subscriber cancels anyway.
 - **Dunning**: a `billing-failure` webhook opens a recovery, schedules retries on your cadence, and sends the customer a card-update email (Resend).
 - **Retry job**: a protected cron endpoint that re-attempts due charges.
 - Billing wired to a single $29/mo plan with a 14-day trial.

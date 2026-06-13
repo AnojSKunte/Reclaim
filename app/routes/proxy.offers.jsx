@@ -2,11 +2,18 @@ import { json } from "@remix-run/node";
 import { authenticate } from "../shopify.server";
 import { getSettings } from "../models/settings.server";
 import { recordOfferShown, resolveSave } from "../models/recovery.server";
-import { pauseContract, applyRetentionDiscount, swapPlan } from "../models/saveActions.server";
+import {
+  pauseContract,
+  applyRetentionDiscount,
+  swapPlan,
+  skipNextCycle,
+  changeFrequency,
+} from "../models/saveActions.server";
+import { offersForReason, CANCEL_REASONS } from "../models/offers";
 
-// GET /apps/reclaim/offers?contract=...&value=...
+// GET /apps/reclaim/offers?contract=...&value=...&reason=...
 // The storefront / customer account calls this the moment a subscriber clicks
-// "cancel". We decide which save offer to show and log that we showed it.
+// "cancel". We pick the best save offers for their reason and log that we showed them.
 export const loader = async ({ request }) => {
   const { session } = await authenticate.public.appProxy(request);
   const shop = session?.shop;
@@ -18,13 +25,7 @@ export const loader = async ({ request }) => {
   const reason = url.searchParams.get("reason");
   const settings = await getSettings(shop);
 
-  const offers = [];
-  if (settings.offerPause)
-    offers.push({ type: "pause", label: `Pause for ${settings.pauseMaxCycles} cycle(s) instead` });
-  if (settings.offerSwap)
-    offers.push({ type: "swap", label: "Switch to a cheaper plan" });
-  if (settings.offerDiscount)
-    offers.push({ type: "discount", label: `Stay for ${settings.discountPercent}% off` });
+  const offers = offersForReason(settings, reason, 3);
 
   if (contract && offers.length) {
     await recordOfferShown({
@@ -37,10 +38,17 @@ export const loader = async ({ request }) => {
     });
   }
 
-  return json({ offers, currency: settings.currency });
+  return json({
+    offers,
+    reasons: CANCEL_REASONS,
+    currency: settings.currency,
+    brandColor: settings.brandColor,
+    headline: settings.saveHeadline,
+  });
 };
 
-// POST /apps/reclaim/offers  { contract, action: "pause"|"swap"|"discount"|"cancel", value }
+// POST /apps/reclaim/offers  { contract, action, value }
+// action ∈ "pause"|"discount"|"swap"|"skip"|"frequency"|"cancel"
 export const action = async ({ request }) => {
   const { session, admin } = await authenticate.public.appProxy(request);
   const shop = session?.shop;
@@ -64,17 +72,14 @@ export const action = async ({ request }) => {
       result = { ok: false, errors: [{ message: "missing admin or contract" }] };
     } else if (chosen === "pause") {
       result = await pauseContract(admin, contract);
+    } else if (chosen === "skip") {
+      result = await skipNextCycle(admin, contract);
+    } else if (chosen === "frequency") {
+      result = await changeFrequency(admin, contract, settings.frequencyTargetDays);
     } else if (chosen === "swap" && settings.swapVariantId) {
-      // True plan swap: move the subscriber to the merchant's configured cheaper plan.
-      result = await swapPlan(
-        admin,
-        contract,
-        settings.swapVariantId,
-        settings.swapSellingPlanId,
-      );
+      result = await swapPlan(admin, contract, settings.swapVariantId, settings.swapSellingPlanId);
     } else if (chosen === "discount" || chosen === "swap") {
-      // Discount, or swap with no target configured: keep the subscriber by lowering
-      // the price on their current plan (safe fallback).
+      // Discount, or swap with no target configured: lower the price on the current plan.
       result = await applyRetentionDiscount(
         admin,
         contract,
@@ -91,6 +96,7 @@ export const action = async ({ request }) => {
     shop,
     subscriptionContract: contract,
     outcome: result.ok ? "saved" : "lost",
+    offerAccepted: result.ok ? chosen : null,
   });
 
   return json({ ok: true, saved: result.ok, value, errors: result.errors });

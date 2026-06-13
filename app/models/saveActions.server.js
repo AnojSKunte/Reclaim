@@ -88,6 +88,89 @@ export async function applyRetentionDiscount(admin, contractId, percent, title) 
   return { ok: commitErrors.length === 0, errors: commitErrors };
 }
 
+const INTERVAL_DAYS = { DAY: 1, WEEK: 7, MONTH: 30, YEAR: 365 };
+
+// Skip the next order: push the contract's next billing date forward by one cycle.
+// NOT YET VERIFIED against a live contract — needs a dev-store test pass.
+export async function skipNextCycle(admin, contractId) {
+  // Read the current next billing date and the billing interval.
+  const infoRes = await admin.graphql(
+    `#graphql
+      query reclaimSkipInfo($id: ID!) {
+        subscriptionContract(id: $id) {
+          nextBillingDate
+          billingPolicy { interval intervalCount }
+        }
+      }`,
+    { variables: { id: contractId } },
+  );
+  const info = (await infoRes.json())?.data?.subscriptionContract;
+  if (!info?.nextBillingDate) {
+    return { ok: false, errors: [{ message: "Could not read next billing date" }] };
+  }
+  const days = (INTERVAL_DAYS[info.billingPolicy?.interval] || 30) * (info.billingPolicy?.intervalCount || 1);
+  const next = new Date(info.nextBillingDate);
+  next.setDate(next.getDate() + days);
+
+  const res = await admin.graphql(
+    `#graphql
+      mutation reclaimSkip($id: ID!, $date: DateTime!) {
+        subscriptionContractSetNextBillingDate(contractId: $id, date: $date) {
+          contract { id nextBillingDate }
+          userErrors { field message }
+        }
+      }`,
+    { variables: { id: contractId, date: next.toISOString() } },
+  );
+  const body = await res.json();
+  const errors = body?.data?.subscriptionContractSetNextBillingDate?.userErrors ?? [];
+  return { ok: errors.length === 0, errors };
+}
+
+// Get it less often: change the contract's billing + delivery interval to N days.
+// NOT YET VERIFIED against a live contract — needs a dev-store test pass.
+export async function changeFrequency(admin, contractId, targetDays) {
+  const draftRes = await admin.graphql(
+    `#graphql
+      mutation reclaimFreqDraft($id: ID!) {
+        subscriptionContractUpdate(contractId: $id) {
+          draft { id }
+          userErrors { field message }
+        }
+      }`,
+    { variables: { id: contractId } },
+  );
+  const draftId = (await draftRes.json())?.data?.subscriptionContractUpdate?.draft?.id;
+  if (!draftId) return { ok: false, errors: [{ message: "Could not open contract draft" }] };
+
+  const policy = { interval: "DAY", intervalCount: Number(targetDays) || 60 };
+  const updateRes = await admin.graphql(
+    `#graphql
+      mutation reclaimFreqUpdate($draftId: ID!, $input: SubscriptionDraftInput!) {
+        subscriptionDraftUpdate(draftId: $draftId, input: $input) {
+          draft { id }
+          userErrors { field message }
+        }
+      }`,
+    { variables: { draftId, input: { billingPolicy: policy, deliveryPolicy: policy } } },
+  );
+  const updateErrors = (await updateRes.json())?.data?.subscriptionDraftUpdate?.userErrors ?? [];
+  if (updateErrors.length) return { ok: false, errors: updateErrors };
+
+  const commitRes = await admin.graphql(
+    `#graphql
+      mutation reclaimFreqCommit($draftId: ID!) {
+        subscriptionDraftCommit(draftId: $draftId) {
+          contract { id }
+          userErrors { field message }
+        }
+      }`,
+    { variables: { draftId } },
+  );
+  const commitErrors = (await commitRes.json())?.data?.subscriptionDraftCommit?.userErrors ?? [];
+  return { ok: commitErrors.length === 0, errors: commitErrors };
+}
+
 // A TRUE plan swap: move the contract's line(s) to a cheaper variant / selling plan
 // the merchant configured in Settings, rather than just discounting the current plan.
 // Pattern mirrors pause/discount: open a draft, update each line, commit.

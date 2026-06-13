@@ -24,8 +24,9 @@ export async function recordOfferShown({
   });
 }
 
-// Mark the most recent shown offer for this contract as saved or lost.
-export async function resolveSave({ shop, subscriptionContract, outcome }) {
+// Mark the most recent shown offer for this contract as saved or lost, and record
+// which offer actually saved them (powers save-rate-by-offer in insights).
+export async function resolveSave({ shop, subscriptionContract, outcome, offerAccepted }) {
   const latest = await prisma.saveEvent.findFirst({
     where: { shop, subscriptionContract, outcome: "shown" },
     orderBy: { createdAt: "desc" },
@@ -33,8 +34,47 @@ export async function resolveSave({ shop, subscriptionContract, outcome }) {
   if (!latest) return null;
   return prisma.saveEvent.update({
     where: { id: latest.id },
-    data: { outcome: outcome === "saved" ? "saved" : "lost" },
+    data: {
+      outcome: outcome === "saved" ? "saved" : "lost",
+      offerAccepted: outcome === "saved" ? offerAccepted ?? null : null,
+    },
   });
+}
+
+// Mark that a win-back email was sent for this contract's most recent event.
+// Returns true only if it hadn't been sent yet (so callers send exactly once).
+export async function recordWinbackSent({ shop, subscriptionContract }) {
+  const latest = await prisma.saveEvent.findFirst({
+    where: { shop, subscriptionContract },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!latest || latest.winbackSentAt) return false;
+  await prisma.saveEvent.update({
+    where: { id: latest.id },
+    data: { winbackSentAt: new Date() },
+  });
+  return true;
+}
+
+// Save rate broken down by offer type (which saves actually work).
+export async function getOfferPerformance(shop) {
+  const events = await prisma.saveEvent.findMany({
+    where: { shop, outcome: { in: ["saved", "lost"] } },
+  });
+  const map = {};
+  for (const e of events) {
+    // Attribute by the offer surfaced first; accepted offer when saved.
+    const key = (e.outcome === "saved" ? e.offerAccepted : e.offerShown) || "other";
+    if (!map[key]) map[key] = { offer: key, saved: 0, total: 0, value: 0 };
+    map[key].total += 1;
+    if (e.outcome === "saved") {
+      map[key].saved += 1;
+      map[key].value += e.monthlyValue || 0;
+    }
+  }
+  return Object.values(map)
+    .map((m) => ({ ...m, saveRate: m.total ? Math.round((m.saved / m.total) * 100) : 0 }))
+    .sort((a, b) => b.saved - a.saved);
 }
 
 function monthStart() {

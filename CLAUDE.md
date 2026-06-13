@@ -30,7 +30,8 @@ Known gap (now closed in code): the literal plan-swap previously applied a disco
 
 - Verified on my machine (2026-06-13): clean `npm install`, `prisma migrate`, and `npm run build` all pass. A `.env` with a generated `CRON_SECRET` exists. See `RUN-GUIDE.md`.
 - NOT yet run against a real Shopify store via `shopify app dev` (needs my Partner login). That is the next real test, and the live save/dunning/swap mutations are unverified until then.
-- Data layer verified at runtime (2026-06-13): a 14-check smoke test of settings persistence, the save flow, save-rate math, churn insights, and the full dunning recovery loop all pass against SQLite. It also caught and fixed a real bug: the dashboard "cancels intercepted" metric was undercounting (only counted unresolved offers).
+- Feature build (2026-06-13): added two new save tactics (skip next order, get it less often), a reason-aware offer engine (`models/offers.js`) that matches offers to cancel reasons, win-back email on cancel, save-rate-by-offer insights, a fully animated mobile-first cancel-intercept, and animated dashboard/insights. Live mutations for skip/frequency/swap still need dev-store verification.
+- Data layer verified at runtime (2026-06-13): a 21-check smoke test of settings, the save flow, metrics math, churn insights, the offer engine, offer performance, win-back dedupe, and the full dunning loop all pass against SQLite. It also caught and fixed a real bug: the dashboard "cancels intercepted" metric was undercounting (only counted unresolved offers).
 - All 3 mandatory GDPR webhooks present and registered. Billing wired to $29/mo + 14-day trial, App Store distribution.
 - Launch prep written: `legal/privacy-policy.md` (App Store requirement — has placeholders to fill), `marketing/launch-assets.md` (listing copy + build-in-public posts + cited stats), `marketing/validation-outreach-kit.md`, and `RUN-GUIDE.md`.
 - The landing page is live on tiiny.host with email capture wired.

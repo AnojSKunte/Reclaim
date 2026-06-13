@@ -1,4 +1,5 @@
 import { useLoaderData } from "@remix-run/react";
+import { useEffect, useRef, useState } from "react";
 import {
   Page,
   Layout,
@@ -27,12 +28,35 @@ export const loader = async ({ request }) => {
   return { metrics, trend, settings, shop: session.shop };
 };
 
-function Stat({ label, value, tone, sub }) {
+// Animate a number from 0 to target with an ease-out curve (respects reduced motion).
+function useCountUp(target, duration = 1100) {
+  const [val, setVal] = useState(0);
+  const raf = useRef();
+  useEffect(() => {
+    const reduce = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || !target) { setVal(target || 0); return; }
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setVal(target * eased);
+      if (t < 1) raf.current = requestAnimationFrame(tick);
+      else setVal(target);
+    };
+    raf.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf.current);
+  }, [target, duration]);
+  return val;
+}
+
+function Stat({ label, value, format, tone, sub }) {
+  const animated = useCountUp(value);
+  const fmt = format || ((n) => Math.round(n).toLocaleString());
   return (
     <Card>
       <BlockStack gap="100">
         <Text as="span" variant="bodySm" tone="subdued">{label}</Text>
-        <Text as="p" variant="heading2xl" tone={tone}>{value}</Text>
+        <Text as="p" variant="heading2xl" tone={tone}>{fmt(animated)}</Text>
         {sub ? <Text as="span" variant="bodySm" tone="subdued">{sub}</Text> : null}
       </BlockStack>
     </Card>
@@ -68,8 +92,9 @@ function TrendChart({ trend }) {
                 <stop offset="100%" stopColor="var(--p-color-bg-fill-success)" stopOpacity="0" />
               </linearGradient>
             </defs>
-            <path d={area} fill="url(#rcArea)" />
-            <path d={line} fill="none" stroke="var(--p-color-bg-fill-success)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+            <style>{`@keyframes rcDraw{to{stroke-dashoffset:0}}@keyframes rcAreaIn{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){.rc-line{stroke-dashoffset:0!important;animation:none!important}}`}</style>
+            <path d={area} fill="url(#rcArea)" style={{ animation: "rcAreaIn 1s ease .3s both" }} />
+            <path className="rc-line" d={line} fill="none" stroke="var(--p-color-bg-fill-success)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" pathLength="1" style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: "rcDraw 1.3s cubic-bezier(.22,1,.36,1) .15s forwards" }} />
           </svg>
         </Box>
       </BlockStack>
@@ -111,9 +136,9 @@ export default function Dashboard() {
         </InlineStack>
 
         <InlineGrid columns={{ xs: 1, sm: 2, md: 4 }} gap="400">
-          <Stat label="Revenue recovered" value={money(metrics.recoveredRevenue)} tone="success" />
+          <Stat label="Revenue recovered" value={metrics.recoveredRevenue} format={money} tone="success" />
           <Stat label="Subscribers saved" value={metrics.subscribersSaved} />
-          <Stat label="Save rate" value={`${metrics.saveRate}%`} sub={`${metrics.offersShown} cancels intercepted`} />
+          <Stat label="Save rate" value={metrics.saveRate} format={(n) => `${Math.round(n)}%`} sub={`${metrics.offersShown} cancels intercepted`} />
           <Stat label="Payments recovered" value={metrics.paymentsRecovered} sub={`${metrics.pendingRecoveries} in progress`} />
         </InlineGrid>
 
