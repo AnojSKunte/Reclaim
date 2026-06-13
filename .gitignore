@@ -1,0 +1,12 @@
+node_modules
+/build
+/.cache
+/public/build
+.env
+.env.*
+!.env.example
+dev.sqlite
+dev.sqlite-journal
+.shopify
+extensions/**/node_modules
+.DS_Store

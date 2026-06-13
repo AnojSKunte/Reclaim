@@ -1,0 +1,90 @@
+// Reclaim data model.
+// Session is required by @shopify/shopify-app-session-storage-prisma.
+// Everything below it is Reclaim's own retention data.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // SQLite for local dev. Swap to postgresql + a Neon/Supabase URL for production.
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+}
+
+// Per-shop Reclaim configuration: which save offers are on, retry cadence, etc.
+model ShopSettings {
+  id                String   @id @default(cuid())
+  shop              String   @unique
+  // Save offers shown when a subscriber tries to cancel
+  offerPause        Boolean  @default(true)
+  offerSwap         Boolean  @default(true)
+  offerDiscount     Boolean  @default(true)
+  discountPercent   Int      @default(20)
+  pauseMaxCycles    Int      @default(1)
+  // Dunning / failed-payment recovery
+  retryEnabled      Boolean  @default(true)
+  retrySchedule     String   @default("1,3,5,7") // days after failure to retry
+  dunningEmail      Boolean  @default(true)
+  currency          String   @default("USD")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+// One row per cancel attempt we intercepted, and whether we saved it.
+model SaveEvent {
+  id                   String   @id @default(cuid())
+  shop                 String
+  subscriptionContract String   // Shopify SubscriptionContract GID
+  customerId           String?
+  monthlyValue         Float    @default(0) // recurring value of the saved plan
+  currency             String   @default("USD")
+  offerShown           String?  // "pause" | "swap" | "discount"
+  cancelReason         String?  // why the subscriber tried to cancel
+  outcome              String   @default("shown") // "shown" | "saved" | "lost"
+  createdAt            DateTime @default(now())
+
+  @@index([shop, createdAt])
+  @@index([shop, outcome])
+}
+
+// One row per failed billing attempt we are recovering (dunning).
+model RetryAttempt {
+  id                   String    @id @default(cuid())
+  shop                 String
+  subscriptionContract String
+  billingAttemptId     String?
+  customerId           String?
+  amount               Float     @default(0)
+  currency             String    @default("USD")
+  status               String    @default("recovering") // "recovering" | "recovered" | "lost"
+  attemptsMade         Int       @default(0)
+  maxAttempts          Int       @default(4)
+  nextRetryAt          DateTime?
+  lastError            String?
+  emailSentAt          DateTime?
+  recoveredAt          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([shop, status])
+  @@index([nextRetryAt])
+}

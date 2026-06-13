@@ -1,0 +1,28 @@
+{% comment %}
+  Reclaim cancel intercept.
+  Watches the merchant's subscription portal for a "cancel" click and shows a
+  save offer before letting the cancellation through.
+{% endcomment %}
+
+<script
+  src="{{ 'reclaim-intercept.js' | asset_url }}"
+  data-reclaim-cancel-selector="{{ block.settings.cancel_selector }}"
+  data-reclaim-shop="{{ shop.permanent_domain }}"
+  defer
+></script>
+
+{% schema %}
+{
+  "name": "Reclaim cancel intercept",
+  "target": "body",
+  "settings": [
+    {
+      "type": "text",
+      "id": "cancel_selector",
+      "label": "Cancel button selector",
+      "info": "CSS selector for the cancel button in your subscription portal.",
+      "default": "[data-subscription-cancel], .subscription-cancel, button.cancel-subscription"
+    }
+  ]
+}
+{% endschema %}

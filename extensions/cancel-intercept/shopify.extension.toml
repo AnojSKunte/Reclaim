@@ -1,0 +1,9 @@
+api_version = "2025-01"
+
+[[extensions]]
+name = "Reclaim cancel intercept"
+handle = "cancel-intercept"
+type = "theme"
+
+  [extensions.capabilities]
+  app_embed = true

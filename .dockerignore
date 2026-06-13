@@ -1,0 +1,12 @@
+node_modules
+.git
+.env
+.env.*
+!.env.example
+dev.sqlite
+dev.sqlite-journal
+build
+.cache
+.shopify
+extensions/**/node_modules
+*.md

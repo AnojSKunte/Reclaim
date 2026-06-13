@@ -1,0 +1,70 @@
+# Reclaim app configuration.
+# Run `shopify app config link` to bind this to your app in the Partner dashboard,
+# which fills in client_id and application_url automatically.
+
+name = "Reclaim"
+handle = "reclaim"
+# client_id = ""            # filled in by `shopify app config link`
+# application_url = ""      # filled in when you run `shopify app dev` / deploy
+embedded = true
+
+[build]
+include_config_on_deploy = true
+
+[access_scopes]
+# Subscriptions retention needs to read/manage subscription contracts and customers.
+scopes = "read_own_subscription_contracts,write_own_subscription_contracts,read_customers,write_customers,read_orders"
+
+[auth]
+redirect_urls = [
+  "https://localhost/auth/callback",
+  "https://localhost/auth/shopify/callback",
+  "https://localhost/api/auth/callback"
+]
+
+[webhooks]
+api_version = "2025-01"
+
+  # ---- The core of Reclaim: react to billing + subscription lifecycle ----
+  [[webhooks.subscriptions]]
+  topics = ["subscription_billing_attempts/failure"]
+  uri = "/webhooks/billing-failure"
+
+  [[webhooks.subscriptions]]
+  topics = ["subscription_billing_attempts/success"]
+  uri = "/webhooks/billing-success"
+
+  [[webhooks.subscriptions]]
+  topics = ["subscription_contracts/update"]
+  uri = "/webhooks/contract-update"
+
+  [[webhooks.subscriptions]]
+  topics = ["app/uninstalled"]
+  uri = "/webhooks/app-uninstalled"
+
+  [[webhooks.subscriptions]]
+  topics = ["app/scopes_update"]
+  uri = "/webhooks/app-scopes-update"
+
+  # ---- Mandatory GDPR compliance webhooks (required for App Store) ----
+  [[webhooks.subscriptions]]
+  topics = ["customers/data_request"]
+  uri = "/webhooks/customers-data-request"
+
+  [[webhooks.subscriptions]]
+  topics = ["customers/redact"]
+  uri = "/webhooks/customers-redact"
+
+  [[webhooks.subscriptions]]
+  topics = ["shop/redact"]
+  uri = "/webhooks/shop-redact"
+
+# App proxy lets the storefront / customer account call back into Reclaim
+# so we can show the "save offer" the moment a subscriber tries to cancel.
+[app_proxy]
+url = "https://localhost/proxy"
+subpath = "reclaim"
+prefix = "apps"
+
+[pos]
+embedded = false

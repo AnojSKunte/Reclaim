@@ -1,0 +1,28 @@
+# Deploy: `fly launch --no-deploy` then `fly deploy`.
+# Set secrets first: fly secrets set SHOPIFY_API_KEY=... SHOPIFY_API_SECRET=... \
+#   SHOPIFY_APP_URL=https://reclaim.fly.dev SCOPES=... DATABASE_URL=... \
+#   RESEND_API_KEY=... FROM_EMAIL=... CRON_SECRET=...
+
+app = "reclaim"
+primary_region = "iad"
+
+[build]
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+# Hourly retry job. Fly hits this schedule and the route re-attempts due charges.
+[[http_service.checks]]
+  grace_period = "10s"
+  interval = "1h"
+  method = "GET"
+  path = "/api/cron-retries?token=REPLACE_WITH_CRON_SECRET"
+  timeout = "30s"
