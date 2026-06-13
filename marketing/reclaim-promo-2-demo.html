@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reclaim promo · Watch it work</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800;900&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--ink:#0A1E15;--green:#15924E;--green-dk:#0B5230;--green-soft:#E3F3E9;--gold:#D99B22;--aqua:#3FD9B0;--leak:#C2452A;--d:'Hanken Grotesk',sans-serif;--b:'Inter',sans-serif}
+  html,body{height:100%;background:#05120C;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:var(--b)}
+  .stage{position:relative;height:min(96vh,860px);aspect-ratio:9/16;background:radial-gradient(120% 80% at 50% 0%,#173E2A,var(--ink) 62%);border-radius:24px;overflow:hidden;color:#EAF3EC;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 8%;opacity:0;transition:opacity .45s ease}
+  .scene.active{opacity:1}
+  .big{font-family:var(--d);font-weight:800;font-size:clamp(28px,7vh,48px);line-height:1.05;letter-spacing:-0.03em}
+  .small{font-family:var(--d);font-weight:600;font-size:clamp(14px,2.5vh,19px);color:#9FB8AC}
+  .gold{color:var(--gold)}.aqua{color:var(--aqua)}.grn{color:#5fd99a}
+  .up{opacity:0;transform:translateY(22px)}
+  .scene.active .up{animation:up .55s cubic-bezier(.16,.9,.3,1) forwards}
+  .scene.active .up.d1{animation-delay:.18s}.scene.active .up.d2{animation-delay:.4s}
+  @keyframes up{to{opacity:1;transform:none}}
+  .pop{opacity:0;transform:scale(.82)}
+  .scene.active .pop{animation:pop .5s cubic-bezier(.2,1.3,.4,1) forwards}
+  @keyframes pop{to{opacity:1;transform:none}}
+
+  /* product card */
+  .card{background:#fff;color:#10231A;border-radius:18px;padding:22px;width:84%;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+  .card .lab{font-family:var(--d);font-weight:600;font-size:13px;color:#566860;display:flex;justify-content:space-between;align-items:center}
+  .live{display:flex;align-items:center;gap:5px;color:var(--green);font-size:11px;font-weight:700}
+  .live .p{width:7px;height:7px;border-radius:50%;background:var(--green);animation:bl 1.6s infinite}
+  @keyframes bl{50%{opacity:.3}}
+  .num{font-family:var(--d);font-weight:900;font-size:clamp(34px,7vh,52px);letter-spacing:-0.03em;margin-top:6px}
+  .num .c{color:var(--gold)}
+
+  /* cancel-save row */
+  .crow{display:flex;align-items:center;gap:12px;background:#fff;color:#10231A;border-radius:14px;padding:14px 16px;width:84%;margin-top:14px;box-shadow:0 14px 36px rgba(0,0,0,.3)}
+  .crow .av{width:34px;height:34px;border-radius:50%;background:var(--green-soft);color:var(--green-dk);display:grid;place-items:center;font-family:var(--d);font-weight:700;flex:none}
+  .crow .tx{flex:1;text-align:left;font-size:14px;font-weight:500}
+  .crow .st{font-size:12px;color:#566860;transition:color .4s}
+  .crow .pill{font-family:var(--d);font-weight:700;font-size:12px;padding:5px 11px;border-radius:100px;background:#F9E7E1;color:var(--leak);transition:all .4s}
+  .crow.saved .pill{background:var(--green-soft);color:var(--green-dk)}
+  .crow.saved .st{color:var(--green)}
+
+  /* bars */
+  .bars{width:80%;margin-top:18px;text-align:left}
+  .bar{margin-bottom:13px}
+  .bar .bl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;color:#cfe0d6}
+  .bar .tk{height:10px;background:rgba(255,255,255,.1);border-radius:6px;overflow:hidden}
+  .bar .tk i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--leak),#e0633f)}
+  .scene.active .bar .tk i{animation:grow .9s cubic-bezier(.16,.9,.3,1) forwards}
+  .scene.active .bar:nth-child(1) .tk i{animation-delay:.1s}.scene.active .bar:nth-child(2) .tk i{animation-delay:.28s}.scene.active .bar:nth-child(3) .tk i{animation-delay:.46s}
+  @keyframes grow{to{width:var(--w)}}
+
+  .logo{display:flex;align-items:center;gap:12px;font-family:var(--d);font-weight:800;font-size:clamp(22px,4vh,32px)}
+  .logo svg{width:clamp(34px,6vh,48px);height:auto}
+  .url{margin-top:20px;font-family:var(--b);font-weight:500;font-size:clamp(14px,2.4vh,18px);color:var(--gold);background:rgba(217,155,34,.12);border:1px solid rgba(217,155,34,.4);padding:9px 18px;border-radius:100px}
+  .replay{position:fixed;bottom:18px;right:18px;background:#15924E;color:#fff;border:none;border-radius:10px;padding:9px 14px;font-family:var(--d);font-weight:700;font-size:13px;cursor:pointer;opacity:.85}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="scene" data-in="0" data-out="2600">
+    <div class="big up">Subscription revenue <span class="gold">leaks.</span></div>
+    <div class="big up d2" style="margin-top:8px">Here's the <span class="grn">fix.</span></div>
+  </div>
+
+  <div class="scene" data-in="2600" data-out="6200">
+    <div class="card pop">
+      <div class="lab"><span>Recovered this month</span><span class="live"><span class="p"></span>LIVE</span></div>
+      <div class="num"><span class="c">$</span><span id="count">0</span></div>
+    </div>
+    <div class="small up d2" style="margin-top:16px">Real money, back in the bank.</div>
+  </div>
+
+  <div class="scene" data-in="6200" data-out="9800">
+    <div class="big up">Catches the cancel.</div>
+    <div class="crow pop" id="crow" style="animation-delay:.3s">
+      <span class="av">M</span>
+      <span class="tx">Maya R.<br><span class="st" id="cst">Clicked cancel</span></span>
+      <span class="pill" id="cpill">Leaving</span>
+    </div>
+  </div>
+
+  <div class="scene" data-in="9800" data-out="13200">
+    <div class="big up">Tells you <span class="aqua">why</span> they leave.</div>
+    <div class="bars">
+      <div class="bar"><div class="bl"><span>Too expensive</span><span>61% saved</span></div><div class="tk"><i style="--w:100%"></i></div></div>
+      <div class="bar"><div class="bl"><span>Taking a break</span><span>78% saved</span></div><div class="tk"><i style="--w:64%"></i></div></div>
+      <div class="bar"><div class="bl"><span>Not using it</span><span>33% saved</span></div><div class="tk"><i style="--w:47%"></i></div></div>
+    </div>
+  </div>
+
+  <div class="scene" data-in="13200" data-out="99999">
+    <div class="logo pop">
+      <svg viewBox="0 0 32 32" fill="none"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1BAA5C"/><stop offset="1" stop-color="#0C6135"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g2)"/><path d="M23.5 16a7.5 7.5 0 1 1-2.2-5.3" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M23.6 9.2v3.6h-3.6" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="16" cy="16" r="2.3" fill="#F2C94C"/></svg>
+      Reclaim
+    </div>
+    <div class="small up d1" style="margin-top:14px">Subscription retention for Shopify</div>
+    <div class="url up d2">your-link.tiiny.site</div>
+  </div>
+</div>
+<button class="replay" onclick="play()">▶ Replay</button>
+
+<script>
+  var scenes=[].slice.call(document.querySelectorAll('.scene'));
+  var timers=[];
+  function clearAll(){ timers.forEach(clearTimeout); timers=[]; scenes.forEach(function(s){ s.classList.remove('active'); }); var c=document.getElementById('crow'); if(c)c.classList.remove('saved'); }
+
+  function counter(){
+    var el=document.getElementById('count'), t0=null, target=3840;
+    function tk(ts){ if(t0===null)t0=ts; var p=Math.min((ts-t0)/2000,1), e=1-Math.pow(1-p,3); el.textContent=Math.round(target*e).toLocaleString(); if(p<1)requestAnimationFrame(tk); }
+    requestAnimationFrame(tk);
+  }
+  function saveAnim(){
+    setTimeout(function(){ var s=document.getElementById('cst'); if(s)s.textContent='Offered: pause 1 month'; }, 900);
+    setTimeout(function(){
+      var c=document.getElementById('crow'); if(!c)return;
+      c.classList.add('saved');
+      document.getElementById('cst').textContent='Paused instead · stayed';
+      document.getElementById('cpill').textContent='Saved';
+    }, 1900);
+  }
+
+  function play(){
+    clearAll();
+    document.getElementById('count').textContent='0';
+    scenes.forEach(function(s){
+      var tin=+s.dataset.in, tout=+s.dataset.out;
+      timers.push(setTimeout(function(){
+        s.classList.add('active');
+        if(s.querySelector('#count')) counter();
+        if(s.querySelector('#crow')) saveAnim();
+      }, tin));
+      if(tout<90000) timers.push(setTimeout(function(){ s.classList.remove('active'); }, tout));
+    });
+  }
+  play();
+</script>
+</body>
+</html>
