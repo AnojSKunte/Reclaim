@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reclaim — Cancel Experience Preview</title>
+<style>
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:#f4f6f5;color:#10231a}
+  .wrap{max-width:560px;margin:0 auto;padding:48px 20px 80px}
+  .note{background:#fff8e6;border:1px solid #f3e3a8;border-radius:12px;padding:14px 16px;font-size:14px;color:#6b5b1f;margin-bottom:28px;line-height:1.5}
+  .portal{background:#fff;border-radius:18px;padding:28px;box-shadow:0 6px 24px rgba(0,0,0,.06)}
+  .portal h1{font-size:20px;margin:0 0 4px}
+  .portal p.sub{color:#5d6f66;margin:0 0 22px;font-size:15px}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-top:1px solid #eef1f0}
+  .row .meta{font-size:14px;color:#5d6f66}
+  .row .name{font-weight:600;color:#10231a;font-size:15px}
+  .cancel-btn{background:#fff;border:1.5px solid #e0463c;color:#e0463c;padding:9px 16px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s}
+  .cancel-btn:hover{background:#fdecec}
+  h2.title{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#8a978f;margin:36px 0 12px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .controls button{background:#10231a;color:#fff;border:none;padding:8px 14px;border-radius:9px;font-size:13px;cursor:pointer;font-family:inherit}
+  .controls input[type=color]{width:38px;height:34px;border:1px solid #ddd;border-radius:8px;background:none;cursor:pointer;vertical-align:middle}
+  .controls label{font-size:13px;color:#5d6f66}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note">
+    <strong>Preview only.</strong> This is the real Reclaim cancel-intercept running with mocked offer
+    data, so you can see and click the actual animated experience. In a live store the offers come from
+    your Settings and the saves call Shopify. Click any <strong>Cancel</strong> button below to try it.
+  </div>
+
+  <div class="controls">
+    <label>Brand color:</label>
+    <input type="color" id="brand" value="#127A45" />
+    <button onclick="document.documentElement.style.removeProperty('--rc-brand');location.hash=''">Reset</button>
+  </div>
+
+  <div class="portal">
+    <h1>Your subscriptions</h1>
+    <p class="sub">Manage your plans below. (This is a mock subscriber portal for the preview.)</p>
+
+    <div class="row">
+      <div>
+        <div class="name">Monthly Coffee Box</div>
+        <div class="meta">$30.00 / month · next order Jun 28</div>
+      </div>
+      <button class="cancel-btn" data-subscription-cancel data-contract-id="gid://demo/1" data-monthly-value="30">Cancel</button>
+    </div>
+
+    <div class="row">
+      <div>
+        <div class="name">Protein Resupply</div>
+        <div class="meta">$45.00 / month · next order Jul 02</div>
+      </div>
+      <button class="cancel-btn" data-subscription-cancel data-contract-id="gid://demo/2" data-monthly-value="45">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- Mock the app-proxy so the real intercept script works offline ----
+const REASONS = [
+  { key: "too_expensive", label: "Too expensive" },
+  { key: "too_much", label: "Getting too much / too often" },
+  { key: "break", label: "Need to take a break" },
+  { key: "not_using", label: "Not using it enough" },
+  { key: "alternative", label: "Found an alternative" },
+  { key: "other", label: "Something else" },
+];
+const OFFERS = {
+  pause: { type:"pause", title:"Pause instead", desc:"Take a 1-cycle break. Nothing ships, nothing's charged.", emoji:"⏸️" },
+  discount: { type:"discount", title:"Stay for 20% off", desc:"Keep everything the same, at a lower price for your next few orders.", emoji:"🏷️" },
+  swap: { type:"swap", title:"Switch to a cheaper plan", desc:"Same great products on a lighter plan that costs less.", emoji:"🔁" },
+  skip: { type:"skip", title:"Skip your next order", desc:"Got too much on hand? Skip the next one and pick up right after.", emoji:"⏭️" },
+  frequency: { type:"frequency", title:"Get it less often", desc:"Switch to every 60 days so it doesn't pile up.", emoji:"🗓️" },
+};
+const PRIORITY = {
+  too_expensive:["discount","swap","skip"], too_much:["frequency","skip","pause"],
+  break:["pause","skip","frequency"], not_using:["frequency","skip","pause"],
+  alternative:["discount","swap","pause"], other:["pause","discount","skip"],
+  default:["pause","discount","skip"],
+};
+const brand = () => document.getElementById("brand").value;
+const _fetch = window.fetch;
+window.fetch = function(url, opts){
+  if (String(url).indexOf("/apps/reclaim/offers") === 0){
+    if (opts && opts.method === "POST"){
+      return Promise.resolve({ json: () => Promise.resolve({ ok:true, saved:true }) });
+    }
+    const u = new URL(url, location.origin);
+    const reason = u.searchParams.get("reason");
+    const list = (PRIORITY[reason] || PRIORITY.default).map(k => OFFERS[k]);
+    return Promise.resolve({ json: () => Promise.resolve({
+      offers: list, reasons: REASONS, currency:"USD", brandColor: brand(), headline:"Before you go"
+    })});
+  }
+  return _fetch.apply(this, arguments);
+};
+</script>
+<!-- The REAL Reclaim intercept script -->
+<script src="../extensions/cancel-intercept/assets/reclaim-intercept.js"
+        data-reclaim-cancel-selector="[data-subscription-cancel]"></script>
+</body>
+</html>
